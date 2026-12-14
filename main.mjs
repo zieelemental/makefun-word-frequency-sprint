@@ -34,6 +34,7 @@ const imul = Math.imul;
 let cap = 1024;
 while (cap < n / 16 && cap < 65536) cap *= 2;
 let mask = cap - 1;
+let halfCap = cap >> 1; // grow threshold, hoisted out of the insert path
 let table = new Int32Array(cap * 4); // per slot: offset+1, length, count, hash
 let usedList = new Int32Array(cap); // slot indices in insertion order
 let used = 0;
@@ -43,6 +44,7 @@ function grow() {
   const oldCap = cap;
   cap *= 2;
   mask = cap - 1;
+  halfCap = cap >> 1;
   table = new Int32Array(cap * 4);
   usedList = new Int32Array(cap);
   let u = 0;
@@ -86,7 +88,7 @@ while (i < n) {
       table[b + 2] = 1;
       table[b + 3] = x;
       usedList[used] = idx;
-      if (++used > cap * 0.5) grow();
+      if (++used > halfCap) grow();
       break;
     }
     if (table[b + 3] === x && table[b + 1] === len) {
